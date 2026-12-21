@@ -2,10 +2,19 @@
 
 import { type FormEvent, useState } from "react";
 import { useSession } from "next-auth/react";
-import { Loader2, User } from "@/components/icons";
+import { Loader2, Trash2, User } from "@/components/icons";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import type { CommentDTO } from "@/lib/types";
 
@@ -48,6 +57,21 @@ function insertComment(list: CommentDTO[], comment: CommentDTO): CommentDTO[] {
   );
 }
 
+/** Saca un comentario (y a sus respuestas, si tenía) del árbol. */
+function removeComment(list: CommentDTO[], id: string): CommentDTO[] {
+  return list
+    .filter((c) => c.id !== id)
+    .map((c) => ({ ...c, replies: removeComment(c.replies, id) }));
+}
+
+async function deleteComment(id: string) {
+  const res = await fetch(`/api/comments/${id}`, { method: "DELETE" });
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new Error(data?.error ?? "No se pudo eliminar el comentario");
+  }
+}
+
 function CommentAvatar({
   image,
   name,
@@ -72,16 +96,22 @@ function CommentItem({
   comment,
   recipeId,
   onReply,
+  onDelete,
 }: {
   comment: CommentDTO;
   recipeId: string;
   onReply: (comment: CommentDTO) => void;
+  onDelete: (id: string) => void;
 }) {
   const { data: session } = useSession();
   const [replying, setReplying] = useState(false);
   const [replyContent, setReplyContent] = useState("");
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const canDelete = session?.user?.id === comment.author.id;
 
   async function handleReplySubmit(e: FormEvent) {
     e.preventDefault();
@@ -101,6 +131,16 @@ function CommentItem({
     }
   }
 
+  async function handleDelete() {
+    setDeleting(true);
+    try {
+      await deleteComment(comment.id);
+      onDelete(comment.id);
+    } catch {
+      setDeleting(false);
+    }
+  }
+
   return (
     <li className="space-y-3">
       <div className="flex gap-3">
@@ -111,15 +151,48 @@ function CommentItem({
             <span className="text-xs text-muted-foreground">{formatCommentDate(comment.createdAt)}</span>
           </div>
           <p className="whitespace-pre-wrap text-sm leading-relaxed">{comment.content}</p>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-auto px-0 text-xs text-muted-foreground hover:bg-transparent hover:text-foreground"
-            onClick={() => setReplying((v) => !v)}
-          >
-            Responder
-          </Button>
+          <div className="flex items-center gap-3">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-auto px-0 text-xs text-muted-foreground hover:bg-transparent hover:text-foreground"
+              onClick={() => setReplying((v) => !v)}
+            >
+              Responder
+            </Button>
+
+            {canDelete && (
+              <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+                <DialogTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-auto px-0 text-xs text-muted-foreground hover:bg-transparent hover:text-destructive"
+                  >
+                    Eliminar
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>¿Eliminar este comentario?</DialogTitle>
+                    <DialogDescription>
+                      {comment.replies.length > 0
+                        ? "También se eliminan sus respuestas. No se puede deshacer."
+                        : "No se puede deshacer."}
+                    </DialogDescription>
+                  </DialogHeader>
+                  <DialogFooter>
+                    <Button variant="destructive" onClick={handleDelete} disabled={deleting}>
+                      {deleting ? <Loader2 className="animate-spin" /> : <Trash2 />}
+                      Eliminar comentario
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            )}
+          </div>
 
           {replying && (
             <form onSubmit={handleReplySubmit} className="flex gap-2 pt-1">
@@ -158,7 +231,13 @@ function CommentItem({
       {comment.replies.length > 0 && (
         <ul className="ml-6 space-y-3 border-l pl-4 sm:ml-12">
           {comment.replies.map((reply) => (
-            <CommentItem key={reply.id} comment={reply} recipeId={recipeId} onReply={onReply} />
+            <CommentItem
+              key={reply.id}
+              comment={reply}
+              recipeId={recipeId}
+              onReply={onReply}
+              onDelete={onDelete}
+            />
           ))}
         </ul>
       )}
@@ -200,6 +279,10 @@ export function CommentSection({
     setComments((prev) => insertComment(prev, comment));
   }
 
+  function handleDelete(id: string) {
+    setComments((prev) => removeComment(prev, id));
+  }
+
   return (
     <section className="space-y-4">
       <h2 className="text-lg font-semibold">
@@ -229,7 +312,13 @@ export function CommentSection({
       {comments.length > 0 && (
         <ul className="space-y-5">
           {comments.map((comment) => (
-            <CommentItem key={comment.id} comment={comment} recipeId={recipeId} onReply={handleReply} />
+            <CommentItem
+              key={comment.id}
+              comment={comment}
+              recipeId={recipeId}
+              onReply={handleReply}
+              onDelete={handleDelete}
+            />
           ))}
         </ul>
       )}
