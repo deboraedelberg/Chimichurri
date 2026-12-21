@@ -8,6 +8,7 @@ import { ChevronLeft, ChevronRight, ListChecks, Pause, Play, RotateCcw, X } from
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { StepPhotos } from "@/components/StepPhotos";
 import { formatQuantity, formatSeconds, cn } from "@/lib/utils";
 import { stepPhotos, type RecipeDTO } from "@/lib/types";
@@ -26,6 +27,7 @@ export function CookingMode({ recipe }: { recipe: RecipeDTO }) {
   const [finishing, setFinishing] = useState(false);
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const [done, setDone] = useState<Record<number, boolean>>({});
+  const [ingredientsOpen, setIngredientsOpen] = useState(false);
 
   // Timer state for the current step
   const [remaining, setRemaining] = useState<number | null>(null);
@@ -154,6 +156,51 @@ export function CookingMode({ recipe }: { recipe: RecipeDTO }) {
   const progress =
     index < 0 ? 0 : Math.round(((index + 1) / navSteps.length) * 100);
 
+  const ingredientList = (
+    <ul className="space-y-4">
+      {recipe.ingredients.map((ing) => ing.heading ? (
+        <li
+          key={ing.id}
+          className="pt-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground first:pt-0"
+        >
+          {ing.item}
+        </li>
+      ) : (
+        <li key={ing.id} className="flex items-center gap-3">
+          <Checkbox
+            id={`cook-ing-${ing.id}`}
+            checked={!!checked[ing.id]}
+            onCheckedChange={(v) =>
+              setChecked((c) => ({ ...c, [ing.id]: v === true }))
+            }
+            className="h-6 w-6"
+          />
+          <label
+            htmlFor={`cook-ing-${ing.id}`}
+            className={cn(
+              "flex-1 cursor-pointer text-base leading-tight",
+              checked[ing.id] && "text-muted-foreground line-through"
+            )}
+          >
+            {ing.unit === "cn" ? (
+              <>
+                {ing.item}{" "}
+                <span className="text-muted-foreground">· c/n</span>
+              </>
+            ) : (
+              <>
+                <span className="font-medium tabular-nums">
+                  {formatQuantity(ing.amount, ing.unit)}
+                </span>{" "}
+                {ing.item}
+              </>
+            )}
+          </label>
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
     <div className="dark fixed inset-0 z-50 flex flex-col bg-background text-foreground">
       {/* Header */}
@@ -166,11 +213,23 @@ export function CookingMode({ recipe }: { recipe: RecipeDTO }) {
               : `Paso ${index + 1} de ${navSteps.length}`}
           </p>
         </div>
-        <Button variant="ghost" size="icon" asChild aria-label="Salir del modo cocina">
-          <Link href={`/recipes/${recipe.id}`}>
-            <X className="h-5 w-5" />
-          </Link>
-        </Button>
+        <div className="flex items-center gap-1">
+          {index >= 0 && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Ver lista de ingredientes"
+              onClick={() => setIngredientsOpen(true)}
+            >
+              <ListChecks className="h-5 w-5" />
+            </Button>
+          )}
+          <Button variant="ghost" size="icon" asChild aria-label="Salir del modo cocina">
+            <Link href={`/recipes/${recipe.id}`}>
+              <X className="h-5 w-5" />
+            </Link>
+          </Button>
+        </div>
       </header>
 
       {/* Progress bar */}
@@ -191,48 +250,7 @@ export function CookingMode({ recipe }: { recipe: RecipeDTO }) {
                   <ListChecks className="h-5 w-5 text-primary" />
                   Prepara todo
                 </h2>
-                <ul className="space-y-4">
-                  {recipe.ingredients.map((ing) => ing.heading ? (
-                    <li
-                      key={ing.id}
-                      className="pt-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground first:pt-0"
-                    >
-                      {ing.item}
-                    </li>
-                  ) : (
-                    <li key={ing.id} className="flex items-center gap-3">
-                      <Checkbox
-                        id={`cook-ing-${ing.id}`}
-                        checked={!!checked[ing.id]}
-                        onCheckedChange={(v) =>
-                          setChecked((c) => ({ ...c, [ing.id]: v === true }))
-                        }
-                        className="h-6 w-6"
-                      />
-                      <label
-                        htmlFor={`cook-ing-${ing.id}`}
-                        className={cn(
-                          "flex-1 cursor-pointer text-base leading-tight",
-                          checked[ing.id] && "text-muted-foreground line-through"
-                        )}
-                      >
-                        {ing.unit === "cn" ? (
-                          <>
-                            {ing.item}{" "}
-                            <span className="text-muted-foreground">· c/n</span>
-                          </>
-                        ) : (
-                          <>
-                            <span className="font-medium tabular-nums">
-                              {formatQuantity(ing.amount, ing.unit)}
-                            </span>{" "}
-                            {ing.item}
-                          </>
-                        )}
-                      </label>
-                    </li>
-                  ))}
-                </ul>
+                {ingredientList}
               </CardContent>
             </Card>
           ) : (
@@ -347,6 +365,18 @@ export function CookingMode({ recipe }: { recipe: RecipeDTO }) {
           </div>
         )}
       </footer>
+
+      <Dialog open={ingredientsOpen} onOpenChange={setIngredientsOpen}>
+        <DialogContent className="dark max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ListChecks className="h-5 w-5 text-primary" />
+              Ingredientes
+            </DialogTitle>
+          </DialogHeader>
+          {ingredientList}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
