@@ -2,8 +2,9 @@ import { notFound, redirect } from "next/navigation";
 
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { COMMENT_INCLUDE } from "@/lib/comments";
 import { RECIPE_INCLUDE, getRecipePermission } from "@/lib/recipes";
-import { toRecipeDTO } from "@/lib/serialize";
+import { buildCommentTree, toRecipeDTO } from "@/lib/serialize";
 import { RecipeDetail } from "@/components/RecipeDetail";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +26,12 @@ export default async function RecipeDetailPage({
   });
   if (!recipe) notFound();
 
+  const comments = await prisma.comment.findMany({
+    where: { recipe_id: recipe.id },
+    include: COMMENT_INCLUDE,
+    orderBy: { createdAt: "asc" },
+  });
+
   // Alimenta "Categorías más frecuentes" en la home; si falla no rompe la página.
   await prisma.recipeView
     .create({ data: { recipe_id: recipe.id, user_id: session.user.id } })
@@ -32,7 +39,10 @@ export default async function RecipeDetailPage({
 
   return (
     <main className="container max-w-3xl py-8">
-      <RecipeDetail recipe={toRecipeDTO(recipe, permission)} />
+      <RecipeDetail
+        recipe={toRecipeDTO(recipe, permission)}
+        initialComments={buildCommentTree(comments)}
+      />
     </main>
   );
 }

@@ -12,14 +12,14 @@ export function FrequentCategories({ categories }: { categories: FrequentCategor
       <h3 className="text-lg font-semibold text-foreground">
         Categorías más frecuentes
       </h3>
-      <div className="grid grid-cols-3 gap-x-4 gap-y-5 sm:grid-cols-4 md:grid-cols-6">
+      <div className="grid grid-cols-3 gap-x-4 gap-y-5 sm:grid-cols-4 md:grid-cols-5">
         {categories.map((cat) => (
           <Link
             key={cat.category}
             href={`/categoria/${cat.category}`}
             className="group flex flex-col items-center gap-2 text-center"
           >
-            <Avatar className="aspect-square w-2/3 ring-1 ring-border transition-transform group-hover:scale-[1.03]">
+            <Avatar className="aspect-square w-full ring-1 ring-border transition-transform group-hover:scale-[1.03]">
               {cat.photoUrl && <AvatarImage src={cat.photoUrl} alt="" />}
               <AvatarFallback>
                 <UtensilsCrossed className="h-6 w-6 text-muted-foreground/40" />

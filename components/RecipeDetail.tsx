@@ -19,14 +19,21 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
+import { CommentSection } from "@/components/CommentSection";
 import { IngredientList } from "@/components/IngredientList";
 import { ScalingControl } from "@/components/ScalingControl";
 import { StepPhotos } from "@/components/StepPhotos";
 import { categoryLabel } from "@/lib/categories";
 import { formatMinutes } from "@/lib/utils";
-import { stepPhotos, type RecipeDTO } from "@/lib/types";
+import { stepPhotos, type CommentDTO, type RecipeDTO } from "@/lib/types";
 
-export function RecipeDetail({ recipe }: { recipe: RecipeDTO }) {
+export function RecipeDetail({
+  recipe,
+  initialComments,
+}: {
+  recipe: RecipeDTO;
+  initialComments: CommentDTO[];
+}) {
   const router = useRouter();
   const [servings, setServings] = useState(recipe.servings);
   const [deleting, setDeleting] = useState(false);
@@ -211,6 +218,9 @@ export function RecipeDetail({ recipe }: { recipe: RecipeDTO }) {
         Creada el {new Date(recipe.createdAt).toLocaleDateString("es")} · Actualizada el{" "}
         {new Date(recipe.updatedAt).toLocaleDateString("es")}
       </p>
+
+      <Separator />
+      <CommentSection recipeId={recipe.id} initialComments={initialComments} />
     </div>
   );
 }

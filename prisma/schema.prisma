@@ -19,6 +19,7 @@ model User {
   sharesSent     RecipeShare[] @relation("Owner")
   sharesReceived RecipeShare[] @relation("SharedWith")
   recipeViews    RecipeView[]
+  comments       Comment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -45,8 +46,9 @@ model Recipe {
 
   tags String[] @default([])
 
-  shares RecipeShare[] @relation("RecipeOwner")
-  views  RecipeView[]
+  shares   RecipeShare[] @relation("RecipeOwner")
+  views    RecipeView[]
+  comments Comment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -116,4 +118,26 @@ model RecipeView {
 
   @@index([recipe_id])
   @@index([user_id])
+}
+
+// Comentarios de una receta (consejos, sugerencias, variantes), con
+// respuestas anidadas vía parent_id.
+model Comment {
+  id        String @id @default(cuid())
+  recipe_id String
+  recipe    Recipe @relation(fields: [recipe_id], references: [id], onDelete: Cascade)
+
+  user_id String
+  user    User   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  content String
+
+  parent_id String?
+  parent    Comment?  @relation("CommentReplies", fields: [parent_id], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("CommentReplies")
+
+  createdAt DateTime @default(now())
+
+  @@index([recipe_id])
+  @@index([parent_id])
 }

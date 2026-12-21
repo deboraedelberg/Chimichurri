@@ -75,3 +75,12 @@ export interface RecipeDTO {
   permission?: "owner" | "edit" | "view";
 }
 
+export interface CommentDTO {
+  id: string;
+  content: string;
+  createdAt: string;
+  parentId: string | null;
+  author: { id: string; name: string | null; image: string | null };
+  replies: CommentDTO[];
+}
+

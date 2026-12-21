@@ -1,5 +1,5 @@
-import type { Ingredient, Recipe, Step } from "@prisma/client";
-import type { RecipeDTO } from "@/lib/types";
+import type { Comment, Ingredient, Recipe, Step } from "@prisma/client";
+import type { CommentDTO, RecipeDTO } from "@/lib/types";
 
 type RecipeWithRelations = Recipe & {
   ingredients: Ingredient[];
@@ -51,4 +51,38 @@ export function toRecipeDTO(
       : undefined,
     permission,
   };
+}
+
+type CommentWithAuthor = Comment & {
+  user: { id: string; name: string | null; image: string | null };
+};
+
+export function toCommentDTO(comment: CommentWithAuthor): CommentDTO {
+  return {
+    id: comment.id,
+    content: comment.content,
+    createdAt: comment.createdAt.toISOString(),
+    parentId: comment.parent_id,
+    author: {
+      id: comment.user.id,
+      name: comment.user.name,
+      image: comment.user.image,
+    },
+    replies: [],
+  };
+}
+
+/** Arma el árbol de respuestas a partir de la lista plana (ordenada por fecha). */
+export function buildCommentTree(comments: CommentWithAuthor[]): CommentDTO[] {
+  const byId = new Map<string, CommentDTO>();
+  for (const c of comments) byId.set(c.id, toCommentDTO(c));
+
+  const roots: CommentDTO[] = [];
+  for (const c of comments) {
+    const node = byId.get(c.id)!;
+    const parent = c.parent_id ? byId.get(c.parent_id) : undefined;
+    if (parent) parent.replies.push(node);
+    else roots.push(node);
+  }
+  return roots;
 }
