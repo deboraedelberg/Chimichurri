@@ -1,6 +1,7 @@
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { UNITS } from "@/lib/conversions";
+import { FRACTION_TABLE } from "@/lib/quantity";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -13,20 +14,8 @@ export function formatAmount(amount: number): string {
   const whole = Math.floor(amount);
   const frac = amount - whole;
 
-  const FRACTIONS: [number, string][] = [
-    [1 / 8, "⅛"],
-    [1 / 4, "¼"],
-    [1 / 3, "⅓"],
-    [3 / 8, "⅜"],
-    [1 / 2, "½"],
-    [5 / 8, "⅝"],
-    [2 / 3, "⅔"],
-    [3 / 4, "¾"],
-    [7 / 8, "⅞"],
-  ];
-
   if (frac > 0.01) {
-    for (const [value, glyph] of FRACTIONS) {
+    for (const [value, glyph] of FRACTION_TABLE) {
       if (Math.abs(frac - value) < 0.02) {
         return whole > 0 ? `${whole}${glyph}` : glyph;
       }

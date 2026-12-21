@@ -24,6 +24,7 @@ import { PhotoUploader } from "@/components/PhotoUploader";
 import { TagInput } from "@/components/TagInput";
 import { URLImporter } from "@/components/URLImporter";
 import { UNITS } from "@/lib/conversions";
+import { parseAmountInput, formatAmountForInput } from "@/lib/quantity";
 import { uploadImage } from "@/lib/upload-client";
 import { CATEGORY_GROUPS } from "@/lib/categories";
 import { cn } from "@/lib/utils";
@@ -99,7 +100,7 @@ export function RecipeForm({ mode, initial, knownTags = [] }: RecipeFormProps) {
   const [ingredients, setIngredients] = useState<IngredientRow[]>(
     initial?.ingredients.map((i) => ({
       item: i.item,
-      amount: String(i.amount),
+      amount: i.heading ? "" : formatAmountForInput(i.amount),
       unit: i.unit,
       heading: i.heading,
     })) ?? [{ item: "", amount: "", unit: "g" }]
@@ -286,7 +287,7 @@ export function RecipeForm({ mode, initial, knownTags = [] }: RecipeFormProps) {
       setIngredients(
         recipe.ingredients.map((i) => ({
           item: i.item,
-          amount: i.heading ? "" : String(i.amount),
+          amount: i.heading ? "" : formatAmountForInput(i.amount),
           unit: i.unit,
           heading: i.heading,
         }))
@@ -339,7 +340,7 @@ export function RecipeForm({ mode, initial, knownTags = [] }: RecipeFormProps) {
             ? { item: row.item.trim(), amount: 0, unit: "unit", heading: true }
             : {
                 item: row.item.trim(),
-                amount: row.unit === "cn" ? 1 : Number(row.amount) || 0,
+                amount: row.unit === "cn" ? 1 : parseAmountInput(row.amount) ?? 0,
                 unit: row.unit,
                 heading: false,
               }
@@ -663,10 +664,9 @@ export function RecipeForm({ mode, initial, knownTags = [] }: RecipeFormProps) {
                 </div>
                 <div className="flex w-full items-center gap-2 pl-6 sm:w-auto sm:pl-0">
                   <Input
-                    type="number"
-                    step="any"
-                    min={0}
-                    placeholder={row.unit === "cn" ? "—" : "Cant."}
+                    type="text"
+                    inputMode="text"
+                    placeholder={row.unit === "cn" ? "—" : "Cant. (ej: 1/2)"}
                     aria-label="Cantidad"
                     className="w-20 sm:w-24"
                     disabled={row.unit === "cn"}

@@ -7,6 +7,8 @@
  * cantidad/unidad, pasos, tiempos, porciones, foto).
  */
 
+import { parseAmountToken } from "@/lib/quantity";
+
 export interface ImportedIngredient {
   item: string;
   amount: number;
@@ -79,11 +81,6 @@ function parseImage(value: unknown): string | null {
 
 /* --------------------------- parseo de cantidades --------------------------- */
 
-const UNICODE_FRACTIONS: Record<string, number> = {
-  "¼": 0.25, "½": 0.5, "¾": 0.75, "⅓": 1 / 3, "⅔": 2 / 3,
-  "⅛": 0.125, "⅜": 0.375, "⅝": 0.625, "⅞": 0.875,
-};
-
 /** Palabras de unidad (es/en) -> clave de UNITS en lib/conversions.ts */
 const UNIT_WORDS: Record<string, string> = {
   g: "g", gr: "g", grs: "g", gramo: "g", gramos: "g", gram: "g", grams: "g",
@@ -105,22 +102,6 @@ const UNIT_WORDS: Record<string, string> = {
   bunch: "bunch", bunches: "bunch",
   unidad: "unit", unidades: "unit", u: "unit",
 };
-
-/** "1", "1.5", "1,5", "1/2", "½" -> número; null si no es cantidad */
-function tokenToNumber(token: string): number | null {
-  if (token in UNICODE_FRACTIONS) return UNICODE_FRACTIONS[token];
-  if (/^medi[oa]$/i.test(token)) return 0.5;
-  // "1½"
-  const uni = token.match(/^(\d+)([¼½¾⅓⅔⅛⅜⅝⅞])$/);
-  if (uni) return Number(uni[1]) + UNICODE_FRACTIONS[uni[2]];
-  // "1/2"
-  const frac = token.match(/^(\d+)\s*\/\s*(\d+)$/);
-  if (frac && Number(frac[2]) !== 0) return Number(frac[1]) / Number(frac[2]);
-  // "1.5" / "1,5"
-  const num = token.replace(",", ".");
-  if (/^\d+(\.\d+)?$/.test(num)) return Number(num);
-  return null;
-}
 
 /** "200 g de harina" -> { item: "harina", amount: 200, unit: "g" } */
 export function parseIngredient(raw: string): ImportedIngredient | null {
@@ -146,14 +127,14 @@ export function parseIngredient(raw: string): ImportedIngredient | null {
   let amount: number | null = null;
   let index = 0;
 
-  const first = tokenToNumber(tokens[0] ?? "");
+  const first = parseAmountToken(tokens[0] ?? "");
   if (first !== null) {
     amount = first;
     index = 1;
     // cantidades compuestas: "1 1/2", "1 ½", "1 y 1/2", "1 y medio"
     let next = index;
     if ((tokens[next] ?? "").toLowerCase() === "y") next += 1;
-    const second = tokenToNumber(tokens[next] ?? "");
+    const second = parseAmountToken(tokens[next] ?? "");
     if (second !== null && second < 1) {
       amount += second;
       index = next + 1;
