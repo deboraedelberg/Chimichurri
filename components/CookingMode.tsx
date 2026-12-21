@@ -367,7 +367,7 @@ export function CookingMode({ recipe }: { recipe: RecipeDTO }) {
       </footer>
 
       <Dialog open={ingredientsOpen} onOpenChange={setIngredientsOpen}>
-        <DialogContent className="dark max-h-[80vh] overflow-y-auto">
+        <DialogContent className="dark max-h-[80vh] overflow-y-auto bg-background text-foreground">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ListChecks className="h-5 w-5 text-primary" />
