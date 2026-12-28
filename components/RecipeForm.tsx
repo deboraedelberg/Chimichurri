@@ -551,11 +551,7 @@ export function RecipeForm({ mode, initial, knownTags = [] }: RecipeFormProps) {
 
           <div className="space-y-2">
             <Label>Foto (opcional)</Label>
-            <PhotoUploader
-              photoUrl={photoUrl}
-              onPhotoChange={setPhotoUrl}
-              aiPrompt={name}
-            />
+            <PhotoUploader photoUrl={photoUrl} onPhotoChange={setPhotoUrl} />
           </div>
         </CardContent>
       </Card>
