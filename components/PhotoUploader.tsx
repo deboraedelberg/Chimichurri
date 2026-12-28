@@ -75,21 +75,32 @@ export function PhotoUploader({ photoUrl, onPhotoChange }: PhotoUploaderProps) {
             </Button>
           </>
         ) : (
-          <div className="flex h-full w-full items-center justify-center">
+          <div className="flex h-full w-full flex-col items-center justify-center gap-3">
             <UtensilsCrossed className="h-10 w-10 text-muted-foreground/40" />
+            <Button
+              type="button"
+              variant="outline"
+              disabled={uploading}
+              onClick={() => inputRef.current?.click()}
+            >
+              {uploading ? <Loader2 className="animate-spin" /> : <ImagePlus />}
+              {uploading ? "Subiendo…" : "Subir foto"}
+            </Button>
           </div>
         )}
       </div>
 
-      <Button
-        type="button"
-        variant="outline"
-        disabled={uploading}
-        onClick={() => inputRef.current?.click()}
-      >
-        {uploading ? <Loader2 className="animate-spin" /> : <ImagePlus />}
-        {uploading ? "Subiendo…" : photoUrl ? "Cambiar foto" : "Subir foto"}
-      </Button>
+      {photoUrl && (
+        <Button
+          type="button"
+          variant="outline"
+          disabled={uploading}
+          onClick={() => inputRef.current?.click()}
+        >
+          {uploading ? <Loader2 className="animate-spin" /> : <ImagePlus />}
+          {uploading ? "Subiendo…" : "Cambiar foto"}
+        </Button>
+      )}
 
       {error && <p className="text-sm text-destructive">{error}</p>}
     </div>
