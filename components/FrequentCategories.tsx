@@ -54,8 +54,8 @@ export function FrequentCategories({ categories }: { categories: FrequentCategor
               href={`/categoria/${cat.category}`}
               className="group flex flex-col items-center gap-2 text-center"
             >
-              <div className="flex aspect-square w-full items-center justify-center rounded-full bg-secondary text-secondary-foreground ring-1 ring-border transition-transform group-hover:scale-[1.03]">
-                <Icon className="h-7 w-7" />
+              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/15 text-primary transition-transform group-hover:scale-[1.03]">
+                <Icon className="h-8 w-8" />
               </div>
               <span className="text-sm font-medium leading-tight">
                 {categoryShortLabel(cat.category)}
