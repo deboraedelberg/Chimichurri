@@ -16,6 +16,7 @@ import {
   Copy01Icon,
   Delete02Icon,
   DragDropVerticalIcon,
+  Grid2X2Icon,
   Image01Icon,
   ImageAdd01Icon,
   Link02Icon,
@@ -36,6 +37,7 @@ import {
   SparklesIcon,
   SpoonAndForkIcon,
   Sun01Icon,
+  Tag01Icon,
   Tick02Icon,
   UserGroupIcon,
   UserIcon,
@@ -101,5 +103,7 @@ export const Sun = make(Sun01Icon);
 export const Moon = make(Moon02Icon);
 export const AlertTriangle = make(Alert02Icon);
 export const Sparkles = make(SparklesIcon);
+export const Tag = make(Tag01Icon);
+export const Grid = make(Grid2X2Icon);
 export const ZoomIn = make(ZoomInAreaIcon);
 export const ZoomOut = make(ZoomOutAreaIcon);
