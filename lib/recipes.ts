@@ -95,7 +95,6 @@ export interface FrequentCategory {
   count: number;
   recipeId: string;
   recipeName: string;
-  photoUrl: string | null;
 }
 
 /**
@@ -110,18 +109,18 @@ export async function getFrequentCategories(
   const views = await prisma.recipeView.findMany({
     where: { user_id: userId },
     select: {
-      recipe: { select: { id: true, name: true, category: true, photo_url: true } },
+      recipe: { select: { id: true, name: true, category: true } },
     },
   });
 
-  const byCategory = new Map<string, Map<string, { count: number; name: string; photoUrl: string | null }>>();
+  const byCategory = new Map<string, Map<string, { count: number; name: string }>>();
   for (const { recipe } of views) {
     if (!recipe.category) continue;
     if (!byCategory.has(recipe.category)) byCategory.set(recipe.category, new Map());
     const recipes = byCategory.get(recipe.category)!;
     const existing = recipes.get(recipe.id);
     if (existing) existing.count += 1;
-    else recipes.set(recipe.id, { count: 1, name: recipe.name, photoUrl: recipe.photo_url });
+    else recipes.set(recipe.id, { count: 1, name: recipe.name });
   }
 
   return [...byCategory.entries()]
@@ -135,7 +134,6 @@ export async function getFrequentCategories(
         count: total,
         recipeId: topRecipeId,
         recipeName: top.name,
-        photoUrl: top.photoUrl,
       };
     })
     .sort((a, b) => b.count - a.count)
@@ -153,11 +151,11 @@ export async function getTopCategoriesByRecipeCount(
 ): Promise<FrequentCategory[]> {
   const recipes = await prisma.recipe.findMany({
     where: { category: { not: null } },
-    select: { id: true, name: true, category: true, photo_url: true },
+    select: { id: true, name: true, category: true },
     orderBy: { createdAt: "desc" },
   });
 
-  const byCategory = new Map<string, { count: number; recipeId: string; recipeName: string; photoUrl: string | null }>();
+  const byCategory = new Map<string, { count: number; recipeId: string; recipeName: string }>();
   for (const recipe of recipes) {
     const category = recipe.category!;
     const existing = byCategory.get(category);
@@ -170,7 +168,6 @@ export async function getTopCategoriesByRecipeCount(
         count: 1,
         recipeId: recipe.id,
         recipeName: recipe.name,
-        photoUrl: recipe.photo_url,
       });
     }
   }

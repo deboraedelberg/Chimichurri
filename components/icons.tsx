@@ -7,18 +7,26 @@ import {
   ArrowLeft01Icon,
   ArrowRight01Icon,
   ArrowUp01Icon,
+  CakeIcon,
   Camera01Icon,
   Cancel01Icon,
   CheckListIcon,
   ChefHatIcon,
   CircleIcon,
   Clock01Icon,
+  CookieIcon,
   Copy01Icon,
+  CroissantIcon,
   Delete02Icon,
   DragDropVerticalIcon,
+  DrumstickIcon,
+  EggFriedIcon,
+  FishIcon,
   Grid2X2Icon,
+  IceCream01Icon,
   Image01Icon,
   ImageAdd01Icon,
+  JarIcon,
   Link02Icon,
   Loading03Icon,
   Logout03Icon,
@@ -27,8 +35,12 @@ import {
   MoreVerticalIcon,
   PauseIcon,
   PencilEdit01Icon,
+  PieIcon,
   PlayIcon,
   PlusSignIcon,
+  Pot01Icon,
+  PopcornIcon,
+  RollingPinIcon,
   RotateClockwiseIcon,
   Search01Icon,
   Settings01Icon,
@@ -36,11 +48,13 @@ import {
   ShoppingBasket01Icon,
   SparklesIcon,
   SpoonAndForkIcon,
+  SteakIcon,
   Sun01Icon,
   Tag01Icon,
   Tick02Icon,
   UserGroupIcon,
   UserIcon,
+  WhiskIcon,
   ZoomInAreaIcon,
   ZoomOutAreaIcon,
 } from "@hugeicons/core-free-icons";
@@ -107,3 +121,19 @@ export const Tag = make(Tag01Icon);
 export const Grid = make(Grid2X2Icon);
 export const ZoomIn = make(ZoomInAreaIcon);
 export const ZoomOut = make(ZoomOutAreaIcon);
+
+// Íconos por categoría (círculos de "Categorías más frecuentes")
+export const Pot = make(Pot01Icon);
+export const EggFried = make(EggFriedIcon);
+export const Pie = make(PieIcon);
+export const Steak = make(SteakIcon);
+export const Drumstick = make(DrumstickIcon);
+export const Fish = make(FishIcon);
+export const RollingPin = make(RollingPinIcon);
+export const Popcorn = make(PopcornIcon);
+export const IceCream = make(IceCream01Icon);
+export const Cake = make(CakeIcon);
+export const Whisk = make(WhiskIcon);
+export const Jar = make(JarIcon);
+export const Croissant = make(CroissantIcon);
+export const Cookie = make(CookieIcon);
