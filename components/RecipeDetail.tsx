@@ -1,9 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChefHat, Clock, Loader2, Pencil, Trash2, UtensilsCrossed } from "@/components/icons";
+import {
+  ChefHat,
+  Clock,
+  ImagePlus,
+  Loader2,
+  Pencil,
+  Trash2,
+  UtensilsCrossed,
+} from "@/components/icons";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -20,11 +28,13 @@ import {
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { CommentSection } from "@/components/CommentSection";
+import { ImageCropModal } from "@/components/ImageCropModal";
 import { IngredientList } from "@/components/IngredientList";
 import { ScalingControl } from "@/components/ScalingControl";
 import { StepPhotos } from "@/components/StepPhotos";
 import { categoryLabel } from "@/lib/categories";
 import { formatMinutes } from "@/lib/utils";
+import { uploadImage } from "@/lib/upload-client";
 import { stepPhotos, type CommentDTO, type RecipeDTO } from "@/lib/types";
 
 export function RecipeDetail({
@@ -37,6 +47,11 @@ export function RecipeDetail({
   const router = useRouter();
   const [servings, setServings] = useState(recipe.servings);
   const [deleting, setDeleting] = useState(false);
+  const [photoUrl, setPhotoUrl] = useState(recipe.photo_url);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [photoCropSrc, setPhotoCropSrc] = useState<string | null>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
   const multiplier = servings / recipe.servings;
 
@@ -51,14 +66,67 @@ export function RecipeDetail({
     }
   }
 
+  function closePhotoCrop() {
+    if (photoCropSrc) URL.revokeObjectURL(photoCropSrc);
+    setPhotoCropSrc(null);
+  }
+
+  async function handlePhotoUpload(file: File) {
+    closePhotoCrop();
+    setUploadingPhoto(true);
+    setPhotoError(null);
+    try {
+      const url = await uploadImage(file);
+      const res = await fetch(`/api/recipes/${recipe.id}/photo`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ photo_url: url }),
+      });
+      if (!res.ok) throw new Error("No se pudo guardar la foto");
+      setPhotoUrl(url);
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : "Error al subir la imagen");
+    } finally {
+      setUploadingPhoto(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
-      <Avatar className="aspect-video h-auto w-full rounded-lg border">
-        {recipe.photo_url && <AvatarImage src={recipe.photo_url} alt={recipe.name} />}
-        <AvatarFallback className="rounded-none">
-          <UtensilsCrossed className="h-12 w-12 opacity-40" />
-        </AvatarFallback>
-      </Avatar>
+      <div>
+        <input
+          ref={photoInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) {
+              setPhotoError(null);
+              setPhotoCropSrc(URL.createObjectURL(file));
+            }
+            e.target.value = "";
+          }}
+        />
+        <ImageCropModal imageSrc={photoCropSrc} onCancel={closePhotoCrop} onSave={handlePhotoUpload} />
+
+        <Avatar className="aspect-video h-auto w-full rounded-lg border">
+          {photoUrl && <AvatarImage src={photoUrl} alt={recipe.name} />}
+          <AvatarFallback className="flex-col gap-3 rounded-none">
+            <UtensilsCrossed className="h-12 w-12 opacity-40" />
+            <Button
+              type="button"
+              variant="outline"
+              disabled={uploadingPhoto}
+              onClick={() => photoInputRef.current?.click()}
+            >
+              {uploadingPhoto ? <Loader2 className="animate-spin" /> : <ImagePlus />}
+              {uploadingPhoto ? "Subiendo…" : "Subir foto"}
+            </Button>
+          </AvatarFallback>
+        </Avatar>
+        {photoError && <p className="mt-2 text-sm text-destructive">{photoError}</p>}
+      </div>
 
       <div className="space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
