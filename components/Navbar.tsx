@@ -1,10 +1,10 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
-import { ChefHat, LogOut, Menu, Plus, Settings } from "@/components/icons";
+import { ChefHat, LogOut, Menu, Plus, Search, Settings } from "@/components/icons";
 
 import { SearchBar } from "@/components/SearchBar";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,14 @@ import {
 export function Navbar() {
   const { data: session } = useSession();
   const pathname = usePathname();
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+
+  // En el detalle de una receta (no /recipes/new) el buscador mobile se
+  // esconde: sobra pantalla para leer la receta. Se vuelve un ícono junto
+  // al menú que despliega el buscador al tocarlo.
+  const isRecipeDetail = !!pathname && /^\/recipes\/[^/]+$/.test(pathname) && pathname !== "/recipes/new";
+
+  useEffect(() => setMobileSearchOpen(false), [pathname]);
 
   // El modo cocina no lleva chrome
   if (pathname?.startsWith("/cook/")) return null;
@@ -81,6 +89,19 @@ export function Navbar() {
 
         {session?.user && (
           <div className="flex items-center gap-2">
+            {/* Ícono de buscador mobile: solo en el detalle de receta */}
+            {isRecipeDetail && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="md:hidden"
+                aria-label="Buscar"
+                onClick={() => setMobileSearchOpen((v) => !v)}
+              >
+                <Search className="h-5 w-5" />
+              </Button>
+            )}
+
             {/* Menú mobile */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild className="md:hidden">
@@ -129,8 +150,9 @@ export function Navbar() {
         )}
       </div>
 
-      {/* Buscador mobile: segunda fila, siempre visible */}
-      {session?.user && (
+      {/* Buscador mobile: segunda fila. En el detalle de receta solo aparece
+          si se tocó el ícono de buscar; en el resto de las páginas, siempre. */}
+      {session?.user && (!isRecipeDetail || mobileSearchOpen) && (
         <div className="container pb-3 md:hidden">
           <Suspense fallback={null}>
             <SearchBar />
