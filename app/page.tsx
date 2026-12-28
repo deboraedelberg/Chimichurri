@@ -7,8 +7,7 @@ import { prisma } from "@/lib/prisma";
 import {
   RECIPE_INCLUDE,
   buildRecipeWhere,
-  getFrequentCategories,
-  getTopCategoriesByRecipeCount,
+  getHomeCategories,
   parseCategoria,
   parseEtiqueta,
 } from "@/lib/recipes";
@@ -51,17 +50,14 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
   // Sin filtros: dashboard con categorías frecuentes + últimas recetas
   if (!hasFilters) {
-    const [userCategories, latestRecipes] = await Promise.all([
-      getFrequentCategories(session.user.id),
+    const [frequentCategories, latestRecipes] = await Promise.all([
+      getHomeCategories(session.user.id),
       prisma.recipe.findMany({
         include: RECIPE_INCLUDE,
         orderBy: { createdAt: "desc" },
         take: 4,
       }),
     ]);
-    // Usuario sin aperturas todavía: mostramos las categorías con más recetas
-    const frequentCategories =
-      userCategories.length > 0 ? userCategories : await getTopCategoriesByRecipeCount(5);
 
     return (
       <main className="container space-y-10 py-8">

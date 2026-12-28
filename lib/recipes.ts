@@ -178,6 +178,33 @@ export async function getTopCategoriesByRecipeCount(
     .slice(0, limit);
 }
 
+/**
+ * Categorías a mostrar en el inicio: primero las más frecuentes del
+ * usuario y, si no llegan a `target`, se completan con las categorías
+ * con más recetas en general (sin repetir).
+ */
+export async function getHomeCategories(
+  userId: string,
+  target = 6
+): Promise<FrequentCategory[]> {
+  const [frequent, topByCount] = await Promise.all([
+    getFrequentCategories(userId, target),
+    getTopCategoriesByRecipeCount(CATEGORY_VALUES.length),
+  ]);
+
+  const result = [...frequent];
+  const seen = new Set(result.map((c) => c.category));
+
+  for (const candidate of topByCount) {
+    if (result.length >= target) break;
+    if (seen.has(candidate.category)) continue;
+    result.push(candidate);
+    seen.add(candidate.category);
+  }
+
+  return result.slice(0, target);
+}
+
 export type Permission = "owner" | "edit" | "view" | null;
 
 /**

@@ -45,7 +45,7 @@ export function FrequentCategories({ categories }: { categories: FrequentCategor
       <h3 className="text-lg font-semibold text-foreground">
         Categorías más frecuentes
       </h3>
-      <div className="grid grid-cols-3 gap-x-4 gap-y-5 sm:grid-cols-4 md:grid-cols-5">
+      <div className="grid grid-cols-3 gap-x-2 gap-y-3 sm:grid-cols-6">
         {categories.map((cat) => {
           const Icon = CATEGORY_ICONS[cat.category] ?? UtensilsCrossed;
           return (
@@ -54,8 +54,8 @@ export function FrequentCategories({ categories }: { categories: FrequentCategor
               href={`/categoria/${cat.category}`}
               className="group flex flex-col items-center gap-2 text-center"
             >
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/15 text-primary transition-transform group-hover:scale-[1.03]">
-                <Icon className="h-8 w-8" />
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/15 text-primary transition-transform group-hover:scale-[1.03]">
+                <Icon className="h-9 w-9" />
               </div>
               <span className="text-sm font-medium leading-tight">
                 {categoryShortLabel(cat.category)}
