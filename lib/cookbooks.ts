@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 
 export const ACTIVE_COOKBOOK_COOKIE = "recetario";
@@ -12,9 +13,9 @@ export interface CookbookSummary {
   role: CookbookRole;
 }
 
-export function isCookbookRole(value: unknown): value is CookbookRole {
-  return value === "admin" || value === "member";
-}
+export const cookbookNameSchema = z.object({
+  name: z.string().trim().min(1, "El nombre es obligatorio").max(60),
+});
 
 export async function getUserCookbooks(userId: string): Promise<CookbookSummary[]> {
   const memberships = await prisma.cookbookMember.findMany({
@@ -64,4 +65,30 @@ export async function getCookbookRole(
 export function personalCookbookName(name: string | null | undefined) {
   const first = name?.trim().split(" ")[0];
   return first ? `Recetario de ${first}` : "Mi recetario";
+}
+
+export function setActiveCookbookCookie(cookbookId: string) {
+  cookies().set(ACTIVE_COOKBOOK_COOKIE, cookbookId, {
+    path: "/",
+    httpOnly: true,
+    sameSite: "lax",
+    maxAge: 60 * 60 * 24 * 365,
+  });
+}
+
+/** Invitación vigente (no vencida ni revocada) con su recetario, o null. */
+export async function getValidInvite(token: string) {
+  const invite = await prisma.cookbookInvite.findUnique({
+    where: { token },
+    include: {
+      cookbook: { select: { id: true, name: true } },
+      created_by: { select: { name: true } },
+    },
+  });
+  if (!invite || invite.revokedAt || invite.expiresAt < new Date()) return null;
+  return invite;
+}
+
+export async function countAdmins(cookbookId: string) {
+  return prisma.cookbookMember.count({ where: { cookbook_id: cookbookId, role: "admin" } });
 }

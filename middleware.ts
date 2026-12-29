@@ -12,8 +12,9 @@ export const config = {
      * Protege todo excepto:
      * - /auth/* (páginas de inicio de sesión / registro)
      * - /api/auth/* (NextAuth + registro)
+     * - /invitacion/* (se ve sin cuenta; ofrece registrarse o iniciar sesión)
      * - Archivos internos y estáticos de Next.js
      */
-    "/((?!auth|api/auth|_next/static|_next/image|favicon.ico|icon.svg).*)",
+    "/((?!auth|api/auth|invitacion|_next/static|_next/image|favicon.ico|icon.svg).*)",
   ],
 };

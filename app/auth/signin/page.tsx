@@ -17,11 +17,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { safeCallbackUrl } from "@/lib/utils";
 
 function SignInForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") ?? "/";
+  const callbackUrl = safeCallbackUrl(searchParams.get("callbackUrl"));
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -123,7 +124,9 @@ function SignInForm() {
 
         <p className="text-center text-sm text-muted-foreground">
           ¿Todavía no tienes cuenta?{" "}
-          <Link href="/auth/signup" className="text-primary underline underline-offset-4">
+          <Link
+            href={callbackUrl === "/" ? "/auth/signup" : `/auth/signup?callbackUrl=${encodeURIComponent(callbackUrl)}`}
+            className="text-primary underline underline-offset-4">
             Regístrate
           </Link>
         </p>

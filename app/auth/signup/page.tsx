@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { ChefHat, Loader2 } from "@/components/icons";
 
@@ -17,9 +17,19 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { safeCallbackUrl } from "@/lib/utils";
 
 export default function SignUpPage() {
+  return (
+    <Suspense>
+      <SignUpForm />
+    </Suspense>
+  );
+}
+
+function SignUpForm() {
   const router = useRouter();
+  const callbackUrl = safeCallbackUrl(useSearchParams().get("callbackUrl"));
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -49,7 +59,7 @@ export default function SignUpPage() {
       });
       if (result?.error) throw new Error("Cuenta creada — ahora inicia sesión");
 
-      router.push("/");
+      router.push(callbackUrl);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo crear la cuenta");
@@ -71,7 +81,7 @@ export default function SignUpPage() {
           <Button
             variant="outline"
             className="w-full bg-white text-black hover:bg-white/90"
-            onClick={() => signIn("google", { callbackUrl: "/" })}
+            onClick={() => signIn("google", { callbackUrl })}
           >
             <svg viewBox="0 0 48 48" className="h-4 w-4" aria-hidden="true">
               <path
@@ -146,7 +156,9 @@ export default function SignUpPage() {
 
           <p className="text-center text-sm text-muted-foreground">
             ¿Ya tienes cuenta?{" "}
-            <Link href="/auth/signin" className="text-primary underline underline-offset-4">
+            <Link
+              href={callbackUrl === "/" ? "/auth/signin" : `/auth/signin?callbackUrl=${encodeURIComponent(callbackUrl)}`}
+              className="text-primary underline underline-offset-4">
               Inicia sesión
             </Link>
           </p>

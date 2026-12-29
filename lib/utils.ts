@@ -50,3 +50,8 @@ export function formatSeconds(totalSeconds: number): string {
   const s = totalSeconds % 60;
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
+
+/** Solo rutas internas ("/algo"), para no redirigir a otro sitio. */
+export function safeCallbackUrl(raw: string | null | undefined): string {
+  return raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/";
+}
