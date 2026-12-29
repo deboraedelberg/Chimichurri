@@ -16,10 +16,10 @@ model User {
   image    String?
 
   recipes        Recipe[]
-  sharesSent     RecipeShare[] @relation("Owner")
-  sharesReceived RecipeShare[] @relation("SharedWith")
   recipeViews    RecipeView[]
   comments       Comment[]
+  memberships    CookbookMember[]
+  invitesCreated CookbookInvite[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -29,6 +29,9 @@ model Recipe {
   id      String @id @default(cuid())
   user_id String
   user    User   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  cookbook_id String
+  cookbook    Cookbook @relation(fields: [cookbook_id], references: [id], onDelete: Cascade)
 
   name        String
   description String?
@@ -46,7 +49,6 @@ model Recipe {
 
   tags String[] @default([])
 
-  shares   RecipeShare[] @relation("RecipeOwner")
   views    RecipeView[]
   comments Comment[]
 
@@ -54,6 +56,7 @@ model Recipe {
   updatedAt DateTime @updatedAt
 
   @@index([user_id])
+  @@index([cookbook_id])
 }
 
 model Ingredient {
@@ -82,26 +85,6 @@ model Step {
   photo_urls String[] @default([]) // hasta 3 fotos del paso
 
   @@index([recipe_id])
-}
-
-model RecipeShare {
-  id        String @id @default(cuid())
-  recipe_id String
-  recipe    Recipe @relation("RecipeOwner", fields: [recipe_id], references: [id], onDelete: Cascade)
-
-  shared_with_id String
-  shared_with    User   @relation("SharedWith", fields: [shared_with_id], references: [id], onDelete: Cascade)
-
-  owner_id String
-  owner    User   @relation("Owner", fields: [owner_id], references: [id], onDelete: Cascade)
-
-  permission String @default("view") // "view" or "edit"
-
-  shared_at DateTime @default(now())
-
-  @@unique([recipe_id, shared_with_id])
-  @@index([recipe_id])
-  @@index([shared_with_id])
 }
 
 // Un registro por cada apertura del detalle de una receta (/recipes/[id]).
@@ -140,4 +123,50 @@ model Comment {
 
   @@index([recipe_id])
   @@index([parent_id])
+}
+
+// Recetario compartido: cada receta pertenece a uno. Un usuario puede ser
+// miembro de varios (su personal, el de su familia, etc.).
+model Cookbook {
+  id   String @id @default(cuid())
+  name String
+
+  members CookbookMember[]
+  recipes Recipe[]
+  invites CookbookInvite[]
+
+  createdAt DateTime @default(now())
+}
+
+model CookbookMember {
+  id          String   @id @default(cuid())
+  cookbook_id String
+  cookbook    Cookbook @relation(fields: [cookbook_id], references: [id], onDelete: Cascade)
+  user_id     String
+  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  role String @default("member") // "admin" | "member"
+
+  joinedAt DateTime @default(now())
+
+  @@unique([cookbook_id, user_id])
+  @@index([user_id])
+}
+
+// Link de invitación reutilizable hasta que vence o se revoca.
+model CookbookInvite {
+  id            String   @id @default(cuid())
+  cookbook_id   String
+  cookbook      Cookbook @relation(fields: [cookbook_id], references: [id], onDelete: Cascade)
+  created_by_id String
+  created_by    User     @relation(fields: [created_by_id], references: [id], onDelete: Cascade)
+
+  token     String    @unique
+  role      String    @default("member") // rol que recibe quien la acepta
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([cookbook_id])
 }

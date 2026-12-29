@@ -22,14 +22,16 @@ export default async function EditRecipePage({
   if (!permission) notFound();
   if (permission === "view") redirect(`/recipes/${params.id}`);
 
-  const [recipe, tagRows] = await Promise.all([
-    prisma.recipe.findUnique({
-      where: { id: params.id },
-      include: RECIPE_INCLUDE,
-    }),
-    prisma.recipe.findMany({ select: { tags: true } }),
-  ]);
+  const recipe = await prisma.recipe.findUnique({
+    where: { id: params.id },
+    include: RECIPE_INCLUDE,
+  });
   if (!recipe) notFound();
+
+  const tagRows = await prisma.recipe.findMany({
+    where: { cookbook_id: recipe.cookbook_id },
+    select: { tags: true },
+  });
 
   const knownTags = Array.from(new Set(tagRows.flatMap((r) => r.tags)));
 

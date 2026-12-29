@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getActiveCookbook } from "@/lib/cookbooks";
 import {
   recipeSchema,
   RECIPE_INCLUDE,
@@ -16,10 +17,11 @@ export async function GET(req: Request) {
   }
 
   const { searchParams } = new URL(req.url);
+  const cookbook = await getActiveCookbook(session.user.id);
 
-  // Sitio familiar: todas las recetas son visibles para todos
   const recipes = await prisma.recipe.findMany({
     where: buildRecipeWhere(
+      cookbook.id,
       searchParams.get("q"),
       parseCategoria(searchParams.get("categoria")),
       parseEtiqueta(searchParams.get("etiqueta"))
@@ -47,11 +49,13 @@ export async function POST(req: Request) {
   }
 
   const { ingredients, steps, ...data } = parsed.data;
+  const cookbook = await getActiveCookbook(session.user.id);
 
   const recipe = await prisma.recipe.create({
     data: {
       ...data,
       user_id: session.user.id,
+      cookbook_id: cookbook.id,
       ingredients: { create: ingredients },
       steps: {
         create: steps.map((s, i) => ({

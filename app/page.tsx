@@ -4,6 +4,7 @@ import { Plus, Search, UtensilsCrossed, X } from "@/components/icons";
 
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getActiveCookbook } from "@/lib/cookbooks";
 import {
   RECIPE_INCLUDE,
   buildRecipeWhere,
@@ -47,12 +48,14 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const hasFilters = Boolean(q || categoria || etiqueta);
 
   const firstName = session.user.name?.split(" ")[0] ?? "chef";
+  const cookbook = await getActiveCookbook(session.user.id);
 
   // Sin filtros: dashboard con categorías frecuentes + últimas recetas
   if (!hasFilters) {
     const [frequentCategories, latestRecipes] = await Promise.all([
-      getHomeCategories(session.user.id),
+      getHomeCategories(session.user.id, cookbook.id),
       prisma.recipe.findMany({
+        where: { cookbook_id: cookbook.id },
         include: RECIPE_INCLUDE,
         orderBy: { createdAt: "desc" },
         take: 4,
@@ -110,7 +113,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
   // Con filtros (búsqueda / etiqueta): lista de resultados
   const recipes = await prisma.recipe.findMany({
-    where: buildRecipeWhere(q, categoria, etiqueta),
+    where: buildRecipeWhere(cookbook.id, q, categoria, etiqueta),
     include: RECIPE_INCLUDE,
     orderBy: { updatedAt: "desc" },
   });

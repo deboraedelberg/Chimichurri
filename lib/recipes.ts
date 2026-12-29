@@ -59,13 +59,15 @@ export function parseCategoria(
  * "insensitive" no pliega acentos ("ñoquis" ≠ "noquis").
  */
 export function buildRecipeWhere(
+  cookbookId: string,
   qRaw?: string | null,
   categoria?: string | null,
   etiquetaRaw?: string | null
-): Prisma.RecipeWhereInput | undefined {
+): Prisma.RecipeWhereInput {
   const q = qRaw?.trim();
   const etiqueta = etiquetaRaw?.trim().toLowerCase();
-  const where: Prisma.RecipeWhereInput = {
+  return {
+    cookbook_id: cookbookId,
     ...(q
       ? {
           OR: [
@@ -78,7 +80,6 @@ export function buildRecipeWhere(
     ...(categoria ? { category: categoria } : {}),
     ...(etiqueta ? { tags: { has: etiqueta } } : {}),
   };
-  return Object.keys(where).length ? where : undefined;
 }
 
 /** Normaliza el valor de ?etiqueta= de la URL */
@@ -104,10 +105,11 @@ export interface FrequentCategory {
  */
 export async function getFrequentCategories(
   userId: string,
+  cookbookId: string,
   limit = 6
 ): Promise<FrequentCategory[]> {
   const views = await prisma.recipeView.findMany({
-    where: { user_id: userId },
+    where: { user_id: userId, recipe: { cookbook_id: cookbookId } },
     select: {
       recipe: { select: { id: true, name: true, category: true } },
     },
@@ -147,10 +149,11 @@ export async function getFrequentCategories(
  * más reciente.
  */
 export async function getTopCategoriesByRecipeCount(
+  cookbookId: string,
   limit = 5
 ): Promise<FrequentCategory[]> {
   const recipes = await prisma.recipe.findMany({
-    where: { category: { not: null } },
+    where: { cookbook_id: cookbookId, category: { not: null } },
     select: { id: true, name: true, category: true },
     orderBy: { createdAt: "desc" },
   });
@@ -185,11 +188,12 @@ export async function getTopCategoriesByRecipeCount(
  */
 export async function getHomeCategories(
   userId: string,
+  cookbookId: string,
   target = 6
 ): Promise<FrequentCategory[]> {
   const [frequent, topByCount] = await Promise.all([
-    getFrequentCategories(userId, target),
-    getTopCategoriesByRecipeCount(CATEGORY_VALUES.length),
+    getFrequentCategories(userId, cookbookId, target),
+    getTopCategoriesByRecipeCount(cookbookId, CATEGORY_VALUES.length),
   ]);
 
   const result = [...frequent];
@@ -208,9 +212,8 @@ export async function getHomeCategories(
 export type Permission = "owner" | "edit" | "view" | null;
 
 /**
- * Sitio familiar: cualquier usuario autenticado puede ver y editar
- * cualquier receta. Distinguimos "owner" solo para mostrar el autor
- * y para los futuros filtros ("creada por mí").
+ * Cualquier miembro del recetario de la receta puede verla y editarla.
+ * "owner" distingue al autor; null si no es miembro (se trata como 404).
  */
 export async function getRecipePermission(
   recipeId: string,
@@ -218,8 +221,11 @@ export async function getRecipePermission(
 ): Promise<Permission> {
   const recipe = await prisma.recipe.findUnique({
     where: { id: recipeId },
-    select: { user_id: true },
+    select: {
+      user_id: true,
+      cookbook: { select: { members: { where: { user_id: userId }, select: { id: true } } } },
+    },
   });
-  if (!recipe) return null;
+  if (!recipe || recipe.cookbook.members.length === 0) return null;
   return recipe.user_id === userId ? "owner" : "edit";
 }

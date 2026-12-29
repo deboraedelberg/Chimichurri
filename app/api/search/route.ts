@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getActiveCookbook } from "@/lib/cookbooks";
 import { CATEGORY_GROUPS } from "@/lib/categories";
 
 const LIMIT = 5;
@@ -23,16 +24,22 @@ export async function GET(req: Request) {
     .slice(0, LIMIT)
     .map((item) => ({ value: item.value, label: item.label }));
 
+  const cookbook = await getActiveCookbook(session.user.id);
+
   const [recipes, tagRows, ingredientRows] = await Promise.all([
     prisma.recipe.findMany({
-      where: { name: { contains: q, mode: "insensitive" } },
+      where: { cookbook_id: cookbook.id, name: { contains: q, mode: "insensitive" } },
       select: { id: true, name: true, photo_url: true },
       orderBy: { updatedAt: "desc" },
       take: LIMIT,
     }),
-    prisma.recipe.findMany({ select: { tags: true } }),
+    prisma.recipe.findMany({ where: { cookbook_id: cookbook.id }, select: { tags: true } }),
     prisma.ingredient.findMany({
-      where: { item: { contains: q, mode: "insensitive" }, heading: false },
+      where: {
+        recipe: { cookbook_id: cookbook.id },
+        item: { contains: q, mode: "insensitive" },
+        heading: false,
+      },
       select: { item: true },
       take: LIMIT * 5,
     }),

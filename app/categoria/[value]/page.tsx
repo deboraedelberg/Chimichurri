@@ -5,6 +5,7 @@ import { Plus, UtensilsCrossed } from "@/components/icons";
 
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getActiveCookbook } from "@/lib/cookbooks";
 import { RECIPE_INCLUDE, buildRecipeWhere } from "@/lib/recipes";
 import { toRecipeDTO } from "@/lib/serialize";
 import { CATEGORY_GROUPS } from "@/lib/categories";
@@ -41,8 +42,9 @@ export default async function CategoriaPage({ params }: CategoriaPageProps) {
   if (!found) notFound();
   const { group, item } = found;
 
+  const cookbook = await getActiveCookbook(session.user.id);
   const recipes = await prisma.recipe.findMany({
-    where: buildRecipeWhere(undefined, item.value, undefined),
+    where: buildRecipeWhere(cookbook.id, undefined, item.value, undefined),
     include: RECIPE_INCLUDE,
     orderBy: { updatedAt: "desc" },
   });
