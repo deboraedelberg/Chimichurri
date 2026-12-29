@@ -3,8 +3,8 @@ import { auth } from "@/lib/auth";
 import {
   cookbookNameSchema,
   createCookbook,
-  getActiveCookbook,
   getUserCookbooks,
+  pickActiveCookbook,
   setActiveCookbookCookie,
 } from "@/lib/cookbooks";
 
@@ -14,9 +14,10 @@ export async function GET() {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
-  const active = await getActiveCookbook(session.user.id);
+  // No crea el recetario personal: este endpoint también se llama desde la
+  // página de invitación, antes de que la persona se una.
   const cookbooks = await getUserCookbooks(session.user.id);
-  return NextResponse.json({ activeId: active.id, cookbooks });
+  return NextResponse.json({ activeId: pickActiveCookbook(cookbooks)?.id ?? null, cookbooks });
 }
 
 export async function POST(req: Request) {

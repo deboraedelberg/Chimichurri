@@ -3,7 +3,6 @@ import GoogleProvider from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import { createCookbook, personalCookbookName } from "@/lib/cookbooks";
 
 export const authOptions: NextAuthOptions = {
   session: {
@@ -58,7 +57,7 @@ export const authOptions: NextAuthOptions = {
             },
           });
         } else {
-          const created = await prisma.user.create({
+          await prisma.user.create({
             data: {
               email,
               name: user.name,
@@ -66,7 +65,6 @@ export const authOptions: NextAuthOptions = {
               provider: "google",
             },
           });
-          await createCookbook(created.id, personalCookbookName(user.name));
         }
       }
       return true;

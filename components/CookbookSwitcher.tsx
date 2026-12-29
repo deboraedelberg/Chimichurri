@@ -24,7 +24,7 @@ import { Input } from "@/components/ui/input";
 import type { CookbookSummary } from "@/lib/cookbooks";
 
 interface CookbooksResponse {
-  activeId: string;
+  activeId: string | null;
   cookbooks: CookbookSummary[];
 }
 
@@ -47,7 +47,8 @@ export function CookbookSwitcher() {
     load();
   }, [load, pathname]);
 
-  if (!data) return null;
+  // Sin recetarios todavía (ej. recién registrado, en la página de invitación).
+  if (!data || data.cookbooks.length === 0) return null;
   const active = data.cookbooks.find((c) => c.id === data.activeId);
 
   async function select(id: string) {

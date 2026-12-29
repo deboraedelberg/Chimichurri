@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { createCookbook, personalCookbookName } from "@/lib/cookbooks";
 
 const signupSchema = z.object({
   name: z.string().trim().min(1, "El nombre es obligatorio").max(100),
@@ -32,10 +31,9 @@ export async function POST(req: Request) {
     }
 
     const hashed = await bcrypt.hash(password, 12);
-    const user = await prisma.user.create({
+    await prisma.user.create({
       data: { name, email, password: hashed, provider: "credentials" },
     });
-    await createCookbook(user.id, personalCookbookName(name));
 
     return NextResponse.json({ ok: true }, { status: 201 });
   } catch {

@@ -36,18 +36,23 @@ export async function createCookbook(userId: string, name: string) {
   });
 }
 
+/** El recetario de la cookie si sigue siendo miembro; si no, el primero al que se unió. */
+export function pickActiveCookbook(cookbooks: CookbookSummary[]): CookbookSummary | null {
+  const wanted = cookies().get(ACTIVE_COOKBOOK_COOKIE)?.value;
+  return cookbooks.find((c) => c.id === wanted) ?? cookbooks[0] ?? null;
+}
+
 /**
- * Recetario en el que está parado el usuario: el de la cookie si sigue
- * siendo miembro, si no el primero al que se unió. Si no tiene ninguno
- * (no debería pasar) se le crea uno personal.
+ * Recetario en el que está parado el usuario. El recetario personal no se
+ * crea al registrarse sino acá, la primera vez que entra sin pertenecer a
+ * ninguno: así quien se registra desde una invitación queda solo en ese.
  */
 export async function getActiveCookbook(userId: string): Promise<CookbookSummary> {
-  const cookbooks = await getUserCookbooks(userId);
-  const wanted = cookies().get(ACTIVE_COOKBOOK_COOKIE)?.value;
-  const active = cookbooks.find((c) => c.id === wanted) ?? cookbooks[0];
+  const active = pickActiveCookbook(await getUserCookbooks(userId));
   if (active) return active;
 
-  const created = await createCookbook(userId, "Mi recetario");
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
+  const created = await createCookbook(userId, personalCookbookName(user?.name));
   return { id: created.id, name: created.name, role: "admin" };
 }
 
