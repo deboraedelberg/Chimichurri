@@ -73,6 +73,8 @@ export interface RecipeDTO {
   owner?: { name: string | null; email: string | null };
   /** the viewer's permission: "owner" | "edit" | "view" */
   permission?: "owner" | "edit" | "view";
+  /** si el usuario que mira la guardó como favorita */
+  isFavorite: boolean;
 }
 
 export interface CommentDTO {

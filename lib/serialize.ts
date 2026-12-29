@@ -1,7 +1,7 @@
 import type { Comment, Ingredient, Recipe, Step } from "@prisma/client";
 import type { CommentDTO, RecipeDTO } from "@/lib/types";
 
-type RecipeWithRelations = Recipe & {
+export type RecipeWithRelations = Recipe & {
   ingredients: Ingredient[];
   steps: Step[];
   user?: { name: string | null; email: string | null } | null;
@@ -10,7 +10,8 @@ type RecipeWithRelations = Recipe & {
 /** Convert a Prisma recipe (with relations) into a plain, client-safe DTO. */
 export function toRecipeDTO(
   recipe: RecipeWithRelations,
-  permission?: "owner" | "edit" | "view"
+  permission?: "owner" | "edit" | "view",
+  isFavorite = false
 ): RecipeDTO {
   return {
     id: recipe.id,
@@ -50,6 +51,7 @@ export function toRecipeDTO(
       ? { name: recipe.user.name, email: recipe.user.email }
       : undefined,
     permission,
+    isFavorite,
   };
 }
 

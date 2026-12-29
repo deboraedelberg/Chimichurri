@@ -16,6 +16,7 @@ import {
   Clock01Icon,
   CookieIcon,
   Copy01Icon,
+  FavouriteIcon,
   CroissantIcon,
   Delete02Icon,
   DragDropVerticalIcon,
@@ -108,6 +109,7 @@ export const ScanText = make(AiScanIcon);
 export const Link2 = make(Link02Icon);
 export const ShoppingBasket = make(ShoppingBasket01Icon);
 export const Copy = make(Copy01Icon);
+export const Heart = make(FavouriteIcon);
 export const Pause = make(PauseIcon);
 export const Play = make(PlayIcon);
 export const RotateCcw = make(RotateClockwiseIcon);

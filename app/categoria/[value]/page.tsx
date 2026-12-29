@@ -7,7 +7,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getActiveCookbook } from "@/lib/cookbooks";
 import { RECIPE_INCLUDE, buildRecipeWhere } from "@/lib/recipes";
-import { toRecipeDTO } from "@/lib/serialize";
+import { toRecipeCardDTOs } from "@/lib/favorites";
 import { CATEGORY_GROUPS } from "@/lib/categories";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -43,11 +43,14 @@ export default async function CategoriaPage({ params }: CategoriaPageProps) {
   const { group, item } = found;
 
   const cookbook = await getActiveCookbook(session.user.id);
-  const recipes = await prisma.recipe.findMany({
-    where: buildRecipeWhere(cookbook.id, undefined, item.value, undefined),
-    include: RECIPE_INCLUDE,
-    orderBy: { updatedAt: "desc" },
-  });
+  const recipes = await toRecipeCardDTOs(
+    session.user.id,
+    await prisma.recipe.findMany({
+      where: buildRecipeWhere(cookbook.id, undefined, item.value, undefined),
+      include: RECIPE_INCLUDE,
+      orderBy: { updatedAt: "desc" },
+    })
+  );
 
   return (
     <main className="container space-y-8 py-8">
@@ -85,7 +88,7 @@ export default async function CategoriaPage({ params }: CategoriaPageProps) {
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {recipes.map((recipe) => (
-            <RecipeCard key={recipe.id} recipe={toRecipeDTO(recipe)} />
+            <RecipeCard key={recipe.id} recipe={recipe} />
           ))}
         </div>
       )}

@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { CommentSection } from "@/components/CommentSection";
+import { FavoriteButton } from "@/components/FavoriteButton";
 import { ImageCropModal } from "@/components/ImageCropModal";
 import { IngredientList } from "@/components/IngredientList";
 import { ScalingControl } from "@/components/ScalingControl";
@@ -110,21 +111,29 @@ export function RecipeDetail({
         />
         <ImageCropModal imageSrc={photoCropSrc} onCancel={closePhotoCrop} onSave={handlePhotoUpload} />
 
-        <Avatar className="aspect-video h-auto w-full rounded-lg border">
-          {photoUrl && <AvatarImage src={photoUrl} alt={recipe.name} />}
-          <AvatarFallback className="flex-col gap-3 rounded-none">
-            <UtensilsCrossed className="h-12 w-12 opacity-40" />
-            <Button
-              type="button"
-              variant="outline"
-              disabled={uploadingPhoto}
-              onClick={() => photoInputRef.current?.click()}
-            >
-              {uploadingPhoto ? <Loader2 className="animate-spin" /> : <ImagePlus />}
-              {uploadingPhoto ? "Subiendo…" : "Subir foto"}
-            </Button>
-          </AvatarFallback>
-        </Avatar>
+        <div className="relative">
+          <Avatar className="aspect-video h-auto w-full rounded-lg border">
+            {photoUrl && <AvatarImage src={photoUrl} alt={recipe.name} />}
+            <AvatarFallback className="flex-col gap-3 rounded-none">
+              <UtensilsCrossed className="h-12 w-12 opacity-40" />
+              <Button
+                type="button"
+                variant="outline"
+                disabled={uploadingPhoto}
+                onClick={() => photoInputRef.current?.click()}
+              >
+                {uploadingPhoto ? <Loader2 className="animate-spin" /> : <ImagePlus />}
+                {uploadingPhoto ? "Subiendo…" : "Subir foto"}
+              </Button>
+            </AvatarFallback>
+          </Avatar>
+          <FavoriteButton
+            recipeId={recipe.id}
+            name={recipe.name}
+            initial={recipe.isFavorite}
+            className="absolute right-3 top-3 h-9 w-9"
+          />
+        </div>
         {photoError && <p className="mt-2 text-sm text-destructive">{photoError}</p>}
       </div>
 

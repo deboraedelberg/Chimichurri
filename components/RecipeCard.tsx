@@ -5,6 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { RecipeCardMenu } from "@/components/RecipeCardMenu";
+import { FavoriteButton } from "@/components/FavoriteButton";
 import { categoryShortLabel } from "@/lib/categories";
 import { formatMinutes } from "@/lib/utils";
 import type { RecipeDTO } from "@/lib/types";
@@ -35,7 +36,8 @@ export function RecipeCard({ recipe }: { recipe: RecipeDTO }) {
               {category}
             </Badge>
           )}
-          <div className="absolute right-2 top-2">
+          <div className="absolute right-2 top-2 flex gap-1.5">
+            <FavoriteButton recipeId={recipe.id} name={recipe.name} initial={recipe.isFavorite} />
             <RecipeCardMenu id={recipe.id} name={recipe.name} />
           </div>
         </div>

@@ -171,13 +171,13 @@ export function SubNav() {
     <nav className="w-full border-b bg-card shadow-sm">
       <div className="container">
         <div className="no-scrollbar flex items-center gap-1 overflow-x-auto py-1">
-          <span
-            title="Próximamente"
-            aria-disabled
-            className={cn(navLinkClass, "cursor-not-allowed opacity-50")}
+          <Link
+            href="/favoritas"
+            aria-current={pathname === "/favoritas" ? "page" : undefined}
+            className={cn(navLinkClass, pathname === "/favoritas" && "bg-accent text-accent-foreground")}
           >
             Favoritas
-          </span>
+          </Link>
 
           <div className="md:hidden">
             <AllCategoriesMenu />

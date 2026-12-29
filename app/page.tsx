@@ -12,12 +12,15 @@ import {
   parseCategoria,
   parseEtiqueta,
 } from "@/lib/recipes";
-import { toRecipeDTO } from "@/lib/serialize";
+import { getFavoriteRecipes, toRecipeCardDTOs } from "@/lib/favorites";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { RecipeCard } from "@/components/RecipeCard";
 import { FrequentCategories } from "@/components/FrequentCategories";
+import { FavoritesEmptyState } from "@/components/FavoritesEmptyState";
+
+const HOME_FAVORITES = 4;
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +55,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
   // Sin filtros: dashboard con categorías frecuentes + últimas recetas
   if (!hasFilters) {
-    const [frequentCategories, latestRecipes] = await Promise.all([
+    const [frequentCategories, latestRows, favorites] = await Promise.all([
       getHomeCategories(session.user.id, cookbook.id),
       prisma.recipe.findMany({
         where: { cookbook_id: cookbook.id },
@@ -60,7 +63,9 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         orderBy: { createdAt: "desc" },
         take: 4,
       }),
+      getFavoriteRecipes(session.user.id, cookbook.id, HOME_FAVORITES),
     ]);
+    const latestRecipes = await toRecipeCardDTOs(session.user.id, latestRows);
 
     return (
       <main className="container space-y-10 py-8">
@@ -75,6 +80,29 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         </div>
 
         <FrequentCategories categories={frequentCategories} />
+
+        <section className="space-y-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 className="text-lg font-semibold text-foreground">Tus recetas favoritas</h3>
+            {favorites.total > HOME_FAVORITES && (
+              <Link
+                href="/favoritas"
+                className="text-sm text-primary underline-offset-4 hover:underline"
+              >
+                Ver todas ({favorites.total})
+              </Link>
+            )}
+          </div>
+          {favorites.recipes.length === 0 ? (
+            <FavoritesEmptyState compact />
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {favorites.recipes.map((recipe) => (
+                <RecipeCard key={recipe.id} recipe={recipe} />
+              ))}
+            </div>
+          )}
+        </section>
 
         {latestRecipes.length === 0 ? (
           <Card>
@@ -102,7 +130,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             </h3>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {latestRecipes.map((recipe) => (
-                <RecipeCard key={recipe.id} recipe={toRecipeDTO(recipe)} />
+                <RecipeCard key={recipe.id} recipe={recipe} />
               ))}
             </div>
           </section>
@@ -112,11 +140,14 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   }
 
   // Con filtros (búsqueda / etiqueta): lista de resultados
-  const recipes = await prisma.recipe.findMany({
-    where: buildRecipeWhere(cookbook.id, q, categoria, etiqueta),
-    include: RECIPE_INCLUDE,
-    orderBy: { updatedAt: "desc" },
-  });
+  const recipes = await toRecipeCardDTOs(
+    session.user.id,
+    await prisma.recipe.findMany({
+      where: buildRecipeWhere(cookbook.id, q, categoria, etiqueta),
+      include: RECIPE_INCLUDE,
+      orderBy: { updatedAt: "desc" },
+    })
+  );
 
   return (
     <main className="container space-y-8 py-8">
@@ -160,7 +191,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {recipes.map((recipe) => (
-            <RecipeCard key={recipe.id} recipe={toRecipeDTO(recipe)} />
+            <RecipeCard key={recipe.id} recipe={recipe} />
           ))}
         </div>
       )}
