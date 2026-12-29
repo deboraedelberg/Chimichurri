@@ -21,7 +21,7 @@ export default async function SettingsPage() {
   if (!user) redirect("/auth/signin");
 
   const cookbook = await getActiveCookbook(session.user.id);
-  const [members, invites] = await Promise.all([
+  const [members, invites, recipeCount] = await Promise.all([
     prisma.cookbookMember.findMany({
       where: { cookbook_id: cookbook.id },
       include: { user: { select: { id: true, name: true, email: true, image: true } } },
@@ -33,6 +33,7 @@ export default async function SettingsPage() {
           orderBy: { createdAt: "desc" },
         })
       : Promise.resolve([]),
+    prisma.recipe.count({ where: { cookbook_id: cookbook.id } }),
   ]);
 
   return (
@@ -49,6 +50,7 @@ export default async function SettingsPage() {
         name={cookbook.name}
         myRole={cookbook.role}
         myUserId={session.user.id}
+        recipeCount={recipeCount}
         members={members.map((m) => ({
           userId: m.user.id,
           name: m.user.name,
@@ -59,6 +61,7 @@ export default async function SettingsPage() {
         invites={invites.map((i) => ({
           id: i.id,
           token: i.token,
+          email: i.email,
           role: i.role as CookbookRole,
           expiresAt: i.expiresAt.toISOString(),
         }))}

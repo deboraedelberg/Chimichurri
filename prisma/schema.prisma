@@ -162,6 +162,7 @@ model CookbookInvite {
   created_by    User     @relation(fields: [created_by_id], references: [id], onDelete: Cascade)
 
   token     String    @unique
+  email     String? // si se mandó por email, a quién
   role      String    @default("member") // rol que recibe quien la acepta
   expiresAt DateTime
   revokedAt DateTime?

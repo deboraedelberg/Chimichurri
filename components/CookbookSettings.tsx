@@ -45,6 +45,7 @@ export interface CookbookMemberView {
 export interface CookbookInviteView {
   id: string;
   token: string;
+  email: string | null;
   role: CookbookRole;
   expiresAt: string;
 }
@@ -56,6 +57,7 @@ interface CookbookSettingsProps {
   myUserId: string;
   members: CookbookMemberView[];
   invites: CookbookInviteView[];
+  recipeCount: number;
 }
 
 const ROLE_LABEL: Record<CookbookRole, string> = {
@@ -94,6 +96,7 @@ export function CookbookSettings({
   myUserId,
   members,
   invites,
+  recipeCount,
 }: CookbookSettingsProps) {
   const router = useRouter();
   const isAdmin = myRole === "admin";
@@ -104,7 +107,11 @@ export function CookbookSettings({
   const [error, setError] = useState<string | null>(null);
 
   const [inviteRole, setInviteRole] = useState<CookbookRole>("member");
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteResult, setInviteResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [newInviteUrl, setNewInviteUrl] = useState<string | null>(null);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const isOnlyMember = members.length === 1;
   const [copied, setCopied] = useState<string | null>(null);
 
   async function run(key: string, action: () => Promise<unknown>) {
@@ -125,8 +132,26 @@ export function CookbookSettings({
     run("rename", () => request(base, "PATCH", { name }));
   }
 
-  function createInvite() {
-    run("invite", async () => {
+  function sendInvite(e: React.FormEvent) {
+    e.preventDefault();
+    const email = inviteEmail.trim();
+    setInviteResult(null);
+    setNewInviteUrl(null);
+    run("invite-email", async () => {
+      const data = await request(`${base}/invites`, "POST", { role: inviteRole, email });
+      if (data.emailError) {
+        setInviteResult({ ok: false, text: data.emailError });
+        setNewInviteUrl(data.url);
+      } else {
+        setInviteResult({ ok: true, text: `Le mandamos la invitación a ${email}` });
+        setInviteEmail("");
+      }
+    });
+  }
+
+  function createInviteLink() {
+    setInviteResult(null);
+    run("invite-link", async () => {
       const data = await request(`${base}/invites`, "POST", { role: inviteRole });
       setNewInviteUrl(data.url);
     });
@@ -149,6 +174,7 @@ export function CookbookSettings({
   }
 
   function leave() {
+    setLeaveOpen(false);
     run("leave", async () => {
       await request(`${base}/members/${myUserId}`, "DELETE");
       router.push("/");
@@ -249,13 +275,21 @@ export function CookbookSettings({
               <div>
                 <p className="text-sm font-medium">Invitar</p>
                 <p className="text-sm text-muted-foreground">
-                  Generá un link y mandalo por WhatsApp o donde quieras. Vence en 7 días y
-                  sirve para varias personas.
+                  Le llega un email con el link para crear su cuenta y unirse. Vence en 7 días.
                 </p>
               </div>
-              <div className="flex gap-2">
+              <form onSubmit={sendInvite} className="flex flex-col gap-2 sm:flex-row">
+                <Input
+                  type="email"
+                  required
+                  aria-label="Email de la persona a invitar"
+                  placeholder="email@ejemplo.com"
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                  className="sm:flex-1"
+                />
                 <Select value={inviteRole} onValueChange={(v) => setInviteRole(v as CookbookRole)}>
-                  <SelectTrigger className="w-40">
+                  <SelectTrigger className="sm:w-36">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -263,16 +297,31 @@ export function CookbookSettings({
                     <SelectItem value="admin">Como admin</SelectItem>
                   </SelectContent>
                 </Select>
-                <Button type="button" onClick={createInvite} disabled={busy === "invite"}>
-                  {busy === "invite" && <Loader2 className="animate-spin" />}
-                  Generar link
+                <Button type="submit" disabled={busy === "invite-email" || !inviteEmail.trim()}>
+                  {busy === "invite-email" && <Loader2 className="animate-spin" />}
+                  Enviar invitación
                 </Button>
-              </div>
+              </form>
               {inviteRole === "admin" && (
                 <p className="text-xs text-muted-foreground">
                   Los admins también pueden invitar a otras personas.
                 </p>
               )}
+              {inviteResult && (
+                <p className={inviteResult.ok ? "text-sm text-muted-foreground" : "text-sm text-destructive"}>
+                  {inviteResult.text}
+                </p>
+              )}
+              <Button
+                type="button"
+                variant="link"
+                className="h-auto px-0 text-sm"
+                disabled={busy === "invite-link"}
+                onClick={createInviteLink}
+              >
+                {busy === "invite-link" && <Loader2 className="animate-spin" />}
+                O generá un link para mandarlo vos (WhatsApp, etc.)
+              </Button>
 
               {newInviteUrl && (
                 <InviteLinkRow
@@ -295,7 +344,13 @@ export function CookbookSettings({
                         className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm"
                       >
                         <div className="min-w-0 flex-1">
-                          <p>{invite.role === "admin" ? "Como admin" : "Como miembro"}</p>
+                          <p className="truncate">
+                            {invite.email ? `Enviada a ${invite.email}` : "Link para compartir"}
+                            <span className="text-muted-foreground">
+                              {" · "}
+                              {invite.role === "admin" ? "admin" : "miembro"}
+                            </span>
+                          </p>
                           <p className="text-xs text-muted-foreground">
                             Vence el{" "}
                             {new Date(invite.expiresAt).toLocaleDateString("es-AR", {
@@ -338,16 +393,41 @@ export function CookbookSettings({
         {error && <p className="text-sm text-destructive">{error}</p>}
 
         <Separator />
-        <Button
-          type="button"
-          variant="ghost"
-          className="text-destructive hover:text-destructive"
-          disabled={busy === "leave"}
-          onClick={leave}
-        >
-          {busy === "leave" && <Loader2 className="animate-spin" />}
-          Salir de este recetario
-        </Button>
+        <Dialog open={leaveOpen} onOpenChange={setLeaveOpen}>
+          <DialogTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-destructive hover:text-destructive"
+              disabled={busy === "leave"}
+            >
+              {busy === "leave" && <Loader2 className="animate-spin" />}
+              {isOnlyMember ? "Eliminar este recetario" : "Salir de este recetario"}
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>
+                {isOnlyMember ? `¿Eliminar «${initialName}»?` : `¿Salir de «${initialName}»?`}
+              </DialogTitle>
+              <DialogDescription>
+                {isOnlyMember
+                  ? `Sos la única persona en este recetario. Si salís, se elimina junto con ${
+                      recipeCount === 1 ? "su receta" : `sus ${recipeCount} recetas`
+                    }. No se puede deshacer.`
+                  : "Vas a dejar de ver sus recetas. Las que subiste se quedan para el resto."}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setLeaveOpen(false)}>
+                Cancelar
+              </Button>
+              <Button variant="destructive" onClick={leave}>
+                {isOnlyMember ? "Eliminar recetario" : "Salir"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </CardContent>
     </Card>
   );

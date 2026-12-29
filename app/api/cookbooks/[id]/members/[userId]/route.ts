@@ -60,6 +60,13 @@ export async function DELETE(_req: Request, { params }: Params) {
   const targetRole = isSelf ? myRole : await getCookbookRole(params.id, params.userId);
   if (!targetRole) return NextResponse.json({ error: "No encontrado" }, { status: 404 });
 
+  // Si sale la única persona, el recetario (con sus recetas) se elimina.
+  // La UI lo avisa antes con un diálogo de confirmación.
+  if (isSelf && (await prisma.cookbookMember.count({ where: { cookbook_id: params.id } })) === 1) {
+    await prisma.cookbook.delete({ where: { id: params.id } });
+    return NextResponse.json({ ok: true, cookbookDeleted: true });
+  }
+
   if (targetRole === "admin" && (await countAdmins(params.id)) <= 1) {
     return NextResponse.json({ error: LAST_ADMIN_ERROR }, { status: 400 });
   }

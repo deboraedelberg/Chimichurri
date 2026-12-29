@@ -39,7 +39,45 @@ export async function DELETE() {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
-  await prisma.user.delete({ where: { id: session.user.id } });
+  const userId = session.user.id;
+  const memberships = await prisma.cookbookMember.findMany({
+    where: { user_id: userId },
+    select: {
+      role: true,
+      cookbook: {
+        select: {
+          id: true,
+          members: {
+            where: { user_id: { not: userId } },
+            select: { id: true, role: true },
+            orderBy: { joinedAt: "asc" },
+          },
+        },
+      },
+    },
+  });
+
+  await prisma.$transaction([
+    // Recetarios donde era la única persona: se eliminan.
+    prisma.cookbook.deleteMany({
+      where: { id: { in: memberships.filter((m) => m.cookbook.members.length === 0).map((m) => m.cookbook.id) } },
+    }),
+    // Recetarios compartidos donde era el único admin: el miembro más antiguo pasa a admin.
+    ...memberships
+      .filter(
+        (m) =>
+          m.role === "admin" &&
+          m.cookbook.members.length > 0 &&
+          !m.cookbook.members.some((other) => other.role === "admin")
+      )
+      .map((m) =>
+        prisma.cookbookMember.update({
+          where: { id: m.cookbook.members[0].id },
+          data: { role: "admin" },
+        })
+      ),
+    prisma.user.delete({ where: { id: userId } }),
+  ]);
 
   return NextResponse.json({ ok: true });
 }
