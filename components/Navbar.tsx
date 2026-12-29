@@ -7,6 +7,7 @@ import { useSession, signOut } from "next-auth/react";
 import { ChefHat, LogOut, Menu, Plus, Search, Settings } from "@/components/icons";
 
 import { SearchBar } from "@/components/SearchBar";
+import { CookbookSwitcher } from "@/components/CookbookSwitcher";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -73,10 +74,13 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 w-full border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
       <div className="container flex h-16 items-center justify-between">
-        <Link href="/" className="flex items-center gap-2 font-semibold">
-          <ChefHat className="h-6 w-6 text-primary" />
-          <span className="text-lg tracking-tight">Chimichurri</span>
-        </Link>
+        <div className="flex min-w-0 items-center gap-1">
+          <Link href="/" className="flex items-center gap-2 font-semibold">
+            <ChefHat className="h-6 w-6 text-primary" />
+            <span className="hidden text-lg tracking-tight sm:inline">Chimichurri</span>
+          </Link>
+          {session?.user && <CookbookSwitcher />}
+        </div>
 
         {/* Buscador desktop, entre el logo y los menús */}
         {session?.user && (
