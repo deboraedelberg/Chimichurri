@@ -4,7 +4,7 @@ import type { CommentDTO, RecipeDTO } from "@/lib/types";
 type RecipeWithRelations = Recipe & {
   ingredients: Ingredient[];
   steps: Step[];
-  user?: { name: string | null; email: string | null };
+  user?: { name: string | null; email: string | null } | null;
 };
 
 /** Convert a Prisma recipe (with relations) into a plain, client-safe DTO. */

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Check, Copy, Loader2, Share2, Trash2, Users } from "@/components/icons";
@@ -111,6 +111,8 @@ export function CookbookSettings({
   const [inviteResult, setInviteResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [newInviteUrl, setNewInviteUrl] = useState<string | null>(null);
   const [leaveOpen, setLeaveOpen] = useState(false);
+  const [importResult, setImportResult] = useState<string | null>(null);
+  const importInputRef = useRef<HTMLInputElement>(null);
   const isOnlyMember = members.length === 1;
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -171,6 +173,25 @@ export function CookbookSettings({
     } else {
       await copy(url);
     }
+  }
+
+  function importFile(file: File) {
+    setImportResult(null);
+    run("import", async () => {
+      let json: unknown;
+      try {
+        json = JSON.parse(await file.text());
+      } catch {
+        throw new Error("El archivo no es un JSON válido");
+      }
+      const data = await request(`${base}/import`, "POST", json);
+      const imported = `${data.imported} ${data.imported === 1 ? "receta importada" : "recetas importadas"}`;
+      setImportResult(
+        data.skipped.length
+          ? `${imported}. No se pudieron importar: ${data.skipped.join(", ")}.`
+          : `${imported}.`
+      );
+    });
   }
 
   function leave() {
@@ -391,6 +412,42 @@ export function CookbookSettings({
         )}
 
         {error && <p className="text-sm text-destructive">{error}</p>}
+
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <a
+              href={`${base}/export`}
+              download
+              className="underline underline-offset-4 hover:text-foreground"
+            >
+              Exportar recetas ({recipeCount})
+            </a>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              className="underline underline-offset-4 hover:text-foreground disabled:opacity-50"
+              disabled={busy === "import"}
+              onClick={() => importInputRef.current?.click()}
+            >
+              {busy === "import" ? "Importando…" : "Importar recetas"}
+            </button>
+            <input
+              ref={importInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) importFile(file);
+                e.target.value = "";
+              }}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Se descarga un archivo .json que después podés importar en cualquier recetario.
+          </p>
+          {importResult && <p className="text-xs text-muted-foreground">{importResult}</p>}
+        </div>
 
         <Separator />
         <Dialog open={leaveOpen} onOpenChange={setLeaveOpen}>

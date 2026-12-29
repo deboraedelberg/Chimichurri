@@ -54,7 +54,7 @@ export function stepPhotos(step: {
 
 export interface RecipeDTO {
   id: string;
-  user_id: string;
+  user_id: string | null;
   name: string;
   description: string | null;
   photo_url: string | null;
